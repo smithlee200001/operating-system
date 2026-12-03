@@ -4,17 +4,39 @@
 
 ## 采集事件
 
-临时排查时，给运行命令的终端开启“完全磁盘访问权限”，然后在复现问题前启动系统自带的 `eslogger`。
+### 使用 Rust 启动器
+
+在安装了 Rust 和系统自带 `/usr/bin/eslogger` 的 Mac 上，从仓库根目录执行：
+
+```bash
+cargo run --manifest-path macOS/monitoring-sigkill/Cargo.toml
+```
+
+启动器会打开“系统设置 → 隐私与安全性 → 完全磁盘访问权限”。给**运行这条命令的终端应用**（例如“终端”或 iTerm）开启权限，再回到终端按回车。如果系统要求退出并重新打开终端，重开后回到仓库根目录，用下面的命令直接开始采集。以后从已授权的终端采集也可使用这条命令。
+
+```bash
+cargo run --manifest-path macOS/monitoring-sigkill/Cargo.toml -- --record-only
+```
+
+启动器自动在本项目的 `Cargo.toml` 旁创建 `log/` 目录，并在终端显示本次日志的完整路径。按 `sudo` 提示输入管理员密码后，事件写入 `macOS/monitoring-sigkill/log/es-events-<时间戳>-<进程号>.jsonl`。按 `Ctrl-C` 停止。若启动失败，请查看终端中的错误；日志文件可能已创建但仍为空。
+
+个人 Mac 需要用户在系统设置中批准完全磁盘访问权限，`sudo` 只负责以超级用户身份运行采集器。受管 Mac 可由管理员通过 MDM 的 PPPC 配置预先授予相应应用 `SystemPolicyAllFiles` 权限。[Apple 完全磁盘访问权限说明](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox) · [Apple 设备管理说明](https://support.apple.com/guide/deployment/dep38df53c2a/web)
+
+### 直接使用 eslogger
+
+临时排查时，给运行命令的终端开启“完全磁盘访问权限”，然后从仓库根目录执行：
 
 ```bash
 (
-  # 限制新建日志文件的访问权限，仅允许当前用户读写。
+  # 限制新建目录和日志文件的访问权限，并与 Rust 启动器共用日志目录。
   umask 077
-  sudo /usr/bin/eslogger signal exit > "$HOME/es-events-$(date +%Y%m%d-%H%M%S).jsonl"
+  log_dir="macOS/monitoring-sigkill/log"
+  mkdir -p "$log_dir" || exit 1
+  sudo /usr/bin/eslogger signal exit > "$log_dir/es-events-$(date +%Y%m%d-%H%M%S)-$$.jsonl"
 )
 ```
 
-复现后按 `Ctrl-C` 停止采集。日志保存在当前用户的主目录，包含采集期间系统范围内观察到的信号和退出事件。
+复现后按 `Ctrl-C` 停止采集。日志包含采集期间系统范围内观察到的信号和退出事件。
 
 ## 关联发送方、目标和退出结果
 

@@ -1,2 +1,8 @@
 # 忽略 macOS 访达在各级目录中保存的显示设置。
 .DS_Store
+
+# 忽略 Rust 启动器的本地构建产物。
+/macOS/monitoring-sigkill/target/
+
+# 忽略 eslogger 采集的本机事件日志。
+/macOS/monitoring-sigkill/log/
