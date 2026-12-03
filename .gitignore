@@ -3,6 +3,10 @@
 
 # 忽略 Rust 启动器的本地构建产物。
 /macOS/monitoring-sigkill/target/
+/macOS/screen-lock-events/target/
 
 # 忽略 eslogger 采集的本机事件日志。
 /macOS/monitoring-sigkill/log/
+
+# 忽略仓库根目录下生成的本地报告。
+/output/
